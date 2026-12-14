@@ -1,5 +1,5 @@
 context:
-  version: "0.1.0a4"
+  version: "0.1.0"
   # 0.1.0a4 -> 0.1.0-alpha.4, the version upstream tags with and reports as
   # geopolars.__version__
   upstream_version: ${{ version | replace("a", "-alpha.") }}
@@ -11,7 +11,7 @@ package:
 
 source:
   url: https://github.com/pola-rs/geopolars/archive/refs/tags/${{ tag }}.tar.gz
-  sha256: 00881b27baa449fae7e13bf4d42067d5de5f57872773a152f381a03ef1116425
+  sha256: 20ccdd80d2022bd9504cdf7bb617ff55354368b6c213c8393265fbf202ecf462
   patches:
     - patches/0001-build-with-maturin-1.x.patch
 
