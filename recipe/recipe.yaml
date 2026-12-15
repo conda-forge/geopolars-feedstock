@@ -119,6 +119,7 @@ about:
     - LICENSE
     - THIRDPARTY.yml
   repository: https://github.com/pola-rs/geopolars
+  documentation: https://docs.geo.pola.rs/api/python/stable/reference/index.html
 
 extra:
   recipe-maintainers:
