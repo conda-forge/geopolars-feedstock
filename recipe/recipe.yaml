@@ -29,6 +29,10 @@ requirements:
     - ${{ compiler('rust') }}
     - cargo-bundle-licenses
     - pkgconf
+    # aws-lc-sys (pulled in by polars-parquet) needs NASM on x86_64 Windows.
+    - if: win
+      then:
+        - nasm
     - if: build_platform != target_platform
       then:
         - python
@@ -79,7 +83,18 @@ tests:
           else: abi3audit %SP_DIR%\geopolars\geopolars.pyd -s -v --assume-minimum-abi3 ${{ python_min }}
   - script:
       - cd geopolars
-      - pytest -v -n auto
+      # Deselected tests depend on the environment, not on geopolars:
+      # - test_matches_shapely asserts that shapely's own intersections split
+      #   some lines. With GEOS >=3.15 (conda-forge's shapely) GEOS merges
+      #   pieces that join end to end, so shapely no longer splits them.
+      # - The NAD27 -> WGS 84 expectations come from a pyproj wheel; conda-forge's
+      #   PROJ (9.9) picks a different operation.
+      - >-
+        pytest -v -n auto
+        -k "not test_a_transformation_with_several_operations_picks_one_per_coordinate"
+        --deselect "tests/unit/operations/test_intersection.py::test_matches_shapely[LineString-LineString-None]"
+        --deselect "tests/unit/operations/test_intersection.py::test_matches_shapely[LineString-MultiLineString-None]"
+        --deselect "tests/unit/operations/test_intersection.py::test_matches_shapely[MultiLineString-LineString-None]"
     requirements:
       run:
         - pytest
