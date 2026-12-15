@@ -1,11 +1,9 @@
-MACOSX_DEPLOYMENT_TARGET:
-- '11.0'
 MACOSX_SDK_VERSION:
 - '11.0'
 c_compiler:
 - clang
 c_compiler_version:
-- '21'
+- '22'
 c_stdlib:
 - macosx_deployment_target
 c_stdlib_version:
@@ -13,19 +11,25 @@ c_stdlib_version:
 channel_sources:
 - conda-forge
 channel_targets:
-- conda-forge geopolars_dev
+- conda-forge main
+cxx_compiler:
+- clangxx
+cxx_compiler_version:
+- '22'
 is_abi3:
 - true
 is_python_min:
 - true
-libprotobuf:
-- 7.35.1
+libsqlite:
+- '3'
 macos_machine:
 - arm64-apple-darwin20.0.0
 pin_run_as_build:
   python:
     min_pin: x.x
     max_pin: x.x
+proj:
+- '9.9'
 python:
 - 3.11.* *_cpython
 python_min:
@@ -35,5 +39,9 @@ rust_compiler:
 target_platform:
 - osx-arm64
 zip_keys:
+- - c_compiler_version
+  - cxx_compiler_version
 - - python
   - is_python_min
+zlib:
+- '1'

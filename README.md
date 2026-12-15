@@ -7,18 +7,15 @@ Home: https://github.com/pola-rs/geopolars
 
 Package license: MIT
 
-Summary: Geospatial extensions for Polars
+Summary: Geospatial data types and operations for Polars
 
 Development: https://github.com/pola-rs/geopolars
 
-Documentation: https://docs.rs/geopolars
+Documentation: https://docs.geo.pola.rs/api/python/stable/reference/index.html
 
-GeoPolars extends the Polars DataFrame library for use with geospatial
-data. It uses GeoArrow as the internal memory model, is written in Rust
-with bindings to Python, and is multithreading capable.
-
-At this point GeoPolars is a prototype and should not be considered
-production-ready.
+GeoPolars is a Polars plugin that adds geospatial data types and
+operations to the Polars DataFrame library. It uses GeoArrow as the
+in-memory representation and is written in Rust.
 
 Current build status
 ====================
@@ -76,10 +73,10 @@ Current release info
 Installing geopolars
 ====================
 
-Installing `geopolars` from the `conda-forge/label/geopolars_dev` channel can be achieved by adding `conda-forge/label/geopolars_dev` to your channels with:
+Installing `geopolars` from the `conda-forge` channel can be achieved by adding `conda-forge` to your channels with:
 
 ```
-conda config --add channels conda-forge/label/geopolars_dev
+conda config --add channels conda-forge
 conda config --set channel_priority strict
 ```
 
@@ -125,7 +122,7 @@ It is possible to list all of the versions of `geopolars` available on your plat
 <summary>With conda</summary>
 
 ```
-conda search geopolars --channel conda-forge/label/geopolars_dev
+conda search geopolars --channel conda-forge
 ```
 
 </details>
@@ -134,7 +131,7 @@ conda search geopolars --channel conda-forge/label/geopolars_dev
 <summary>With mamba</summary>
 
 ```
-mamba search geopolars --channel conda-forge/label/geopolars_dev
+mamba search geopolars --channel conda-forge
 ```
 
 </details>
@@ -143,7 +140,7 @@ mamba search geopolars --channel conda-forge/label/geopolars_dev
 <summary>With pixi</summary>
 
 ```
-pixi search geopolars --channel conda-forge/label/geopolars_dev
+pixi search geopolars --channel conda-forge
 ```
 
 </details>
@@ -153,16 +150,17 @@ pixi search geopolars --channel conda-forge/label/geopolars_dev
 
 ```
 # Search all versions available on your platform:
-mamba repoquery search geopolars --channel conda-forge/label/geopolars_dev
+mamba repoquery search geopolars --channel conda-forge
 
 # List packages depending on `geopolars`:
-mamba repoquery whoneeds geopolars --channel conda-forge/label/geopolars_dev
+mamba repoquery whoneeds geopolars --channel conda-forge
 
 # List dependencies of `geopolars`:
-mamba repoquery depends geopolars --channel conda-forge/label/geopolars_dev
+mamba repoquery depends geopolars --channel conda-forge
 ```
 
 </details>
+
 
 
 About conda-forge
@@ -179,9 +177,7 @@ for each of the installable packages. Such a repository is known as a *feedstock
 A feedstock is made up of a conda recipe (the instructions on what and how to build
 the package) and the necessary configurations for automatic building using freely
 available continuous integration services. Thanks to the awesome service provided by
-[Azure](https://azure.microsoft.com/en-us/services/devops/), [GitHub](https://github.com/),
-[CircleCI](https://circleci.com/), [AppVeyor](https://www.appveyor.com/),
-[Drone](https://cloud.drone.io/welcome), and [TravisCI](https://travis-ci.com/)
+[Azure](https://azure.microsoft.com/en-us/services/devops/) and [GitHub](https://github.com/)
 it is possible to build and upload installable packages to the
 [conda-forge](https://anaconda.org/conda-forge) [anaconda.org](https://anaconda.org/)
 channel for Linux, Windows and OSX respectively.

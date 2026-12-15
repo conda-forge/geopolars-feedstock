@@ -1,19 +1,15 @@
 context:
-  version: "0.1.0a4"
-  # 0.1.0a4 -> 0.1.0-alpha.4, the version upstream tags with and reports as
-  # geopolars.__version__
-  upstream_version: ${{ version | replace("a", "-alpha.") }}
-  tag: v${{ upstream_version }}
+  version: "0.1.0"
 
 package:
   name: geopolars
   version: ${{ version }}
 
 source:
-  url: https://github.com/pola-rs/geopolars/archive/refs/tags/${{ tag }}.tar.gz
-  sha256: 00881b27baa449fae7e13bf4d42067d5de5f57872773a152f381a03ef1116425
+  url: https://github.com/pola-rs/geopolars/archive/refs/tags/v${{ version }}.tar.gz
+  sha256: 20ccdd80d2022bd9504cdf7bb617ff55354368b6c213c8393265fbf202ecf462
   patches:
-    - patches/0001-build-with-maturin-1.x.patch
+    - patches/0001-link-proj-geos-and-sqlite-from-the-build-environment.patch
 
 build:
   number: 0
@@ -23,19 +19,20 @@ build:
   script:
     env:
       CARGO_PROFILE_RELEASE_STRIP: symbols
-      # Never let prost-build fall back to compiling its vendored protobuf with
-      # cmake; ${PROTOC} from libprotobuf is enough. See build.sh for details.
-      PROTOC_NO_VENDOR: "1"
     file: build
 
 requirements:
   build:
     - ${{ compiler('c') }}
+    - ${{ compiler('cxx') }}
     - ${{ stdlib('c') }}
     - ${{ compiler('rust') }}
     - cargo-bundle-licenses
-    # Only to satisfy prost-build's build script, see build.sh.
-    - libprotobuf
+    - pkgconf
+    # aws-lc-sys (pulled in by polars-parquet) needs NASM on x86_64 Windows.
+    - if: win
+      then:
+        - nasm
     - if: build_platform != target_platform
       then:
         - python
@@ -48,17 +45,22 @@ requirements:
         - python-abi3
     - pip
     - maturin >=1.0,<2
+    - proj
+    # Only GEOS >=3.15 merges line pieces that join end to end in overlays,
+    # which geopolars relies on.
+    - geos >=3.15
+    - libsqlite
+    # Not linked directly, but pkgconf needs zlib.pc to resolve proj.pc
+    # (proj -> libcurl -> zlib).
+    - zlib
   run:
     - python
-    - polars >=0.14.19
-    - pyarrow >=4.0
-    - numpy >=1.16.0
+    - polars >=2.0.0rc2
 
 tests:
   - python:
       imports:
         - geopolars
-        - geopolars.datasets
       pip_check: true
       python_version:
         - if: is_abi3
@@ -67,7 +69,6 @@ tests:
   - package_contents:
       site_packages:
         - geopolars/__init__.py
-        - geopolars/datasets/naturalearth_lowres.arrow
         - if: is_abi3
           then: geopolars/geopolars.${{ 'abi3.so' if unix else 'pyd' }}
           else: geopolars/geopolars.${{ '*.so' if unix else '*.pyd' }}
@@ -81,29 +82,44 @@ tests:
           then: abi3audit $SP_DIR/geopolars/geopolars.abi3.so -s -v --assume-minimum-abi3 ${{ python_min }}
           else: abi3audit %SP_DIR%\geopolars\geopolars.pyd -s -v --assume-minimum-abi3 ${{ python_min }}
   - script:
-      - python -c "import geopolars; assert geopolars.__version__ == '${{ upstream_version }}'"
-      # Exercise the compiled geo kernels through the Python API.
-      - python test_geopolars.py
+      - cd geopolars
+      # Deselected tests depend on the environment, not on geopolars:
+      # - test_matches_shapely asserts that shapely's own intersections split
+      #   some lines. With GEOS >=3.15 (conda-forge's shapely) GEOS merges
+      #   pieces that join end to end, so shapely no longer splits them.
+      # - The NAD27 -> WGS 84 expectations come from a pyproj wheel; conda-forge's
+      #   PROJ (9.9) picks a different operation.
+      - >-
+        pytest -v -n auto
+        -k "not test_a_transformation_with_several_operations_picks_one_per_coordinate"
+        --deselect "tests/unit/operations/test_intersection.py::test_matches_shapely[LineString-LineString-None]"
+        --deselect "tests/unit/operations/test_intersection.py::test_matches_shapely[LineString-MultiLineString-None]"
+        --deselect "tests/unit/operations/test_intersection.py::test_matches_shapely[MultiLineString-LineString-None]"
+    requirements:
+      run:
+        - pytest
+        - pytest-xdist
+        - shapely
+        - pyarrow
+        - numpy
     files:
-      recipe:
-        - test_geopolars.py
+      source:
+        - geopolars/pyproject.toml
+        - geopolars/tests/
 
 about:
   homepage: https://github.com/pola-rs/geopolars
-  summary: Geospatial extensions for Polars
+  summary: Geospatial data types and operations for Polars
   description: |
-    GeoPolars extends the Polars DataFrame library for use with geospatial
-    data. It uses GeoArrow as the internal memory model, is written in Rust
-    with bindings to Python, and is multithreading capable.
-
-    At this point GeoPolars is a prototype and should not be considered
-    production-ready.
+    GeoPolars is a Polars plugin that adds geospatial data types and
+    operations to the Polars DataFrame library. It uses GeoArrow as the
+    in-memory representation and is written in Rust.
   license: MIT
   license_file:
     - LICENSE
     - THIRDPARTY.yml
   repository: https://github.com/pola-rs/geopolars
-  documentation: https://docs.rs/geopolars
+  documentation: https://docs.geo.pola.rs/api/python/stable/reference/index.html
 
 extra:
   recipe-maintainers:
