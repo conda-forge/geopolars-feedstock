@@ -1,0 +1,103 @@
+From 701fe9ca02ddd996522e8b94b7d2546cc053d0f0 Mon Sep 17 00:00:00 2001
+From: conda-forge <conda-forge@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 12:22:36 +0100
+Subject: [PATCH] Link PROJ, GEOS and SQLite from the build environment
+
+Upstream builds self-contained wheels and therefore compiles PROJ
+(`bundled_proj`), GEOS (`static`) and SQLite (`libsqlite3-sys/bundled`)
+from vendored sources and links them statically into the plugin.
+
+On conda-forge we link the shared `proj`, `geos` and `libsqlite`
+packages instead, found via pkg-config. This drops the bundled
+features, removes the direct `libsqlite3-sys` dependency (it was only
+there to turn on `bundled`; proj-sys still pulls it in and now links the
+system SQLite) and updates Cargo.lock accordingly so `--locked` works.
+---
+ Cargo.lock                   | 13 -------------
+ geopolars-compute/Cargo.toml |  6 +++---
+ geopolars/Cargo.toml         |  8 ++------
+ 3 files changed, 5 insertions(+), 22 deletions(-)
+
+diff --git a/Cargo.lock b/Cargo.lock
+index 17e0fa2..eecefab 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -846,7 +846,6 @@ dependencies = [
+  "geopolars-compute",
+  "geopolars-core",
+  "geopolars-views",
+- "libsqlite3-sys",
+  "polars",
+  "polars-arrow",
+  "polars-core",
+@@ -903,24 +902,13 @@ dependencies = [
+  "libc",
+ ]
+ 
+-[[package]]
+-name = "geos-src"
+-version = "0.2.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4eee1f85b9bb01f9b6051facc23971da8e7baebee757c1642973d95eb3510092"
+-dependencies = [
+- "cmake",
+-]
+-
+ [[package]]
+ name = "geos-sys"
+ version = "2.0.10"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "1bd0fc1bcdc69e16138f10ea038a3ef9f83931eb0d75a903543ca683e8b75d56"
+ dependencies = [
+- "geos-src",
+  "libc",
+- "link-cplusplus",
+  "pkg-config",
+  "semver",
+ ]
+@@ -1459,7 +1447,6 @@ version = "0.35.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "133c182a6a2c87864fe97778797e46c7e999672690dc9fa3ee8e241aa4a9c13f"
+ dependencies = [
+- "cc",
+  "pkg-config",
+  "vcpkg",
+ ]
+diff --git a/geopolars-compute/Cargo.toml b/geopolars-compute/Cargo.toml
+index 282a1de..36d1f3d 100644
+--- a/geopolars-compute/Cargo.toml
++++ b/geopolars-compute/Cargo.toml
+@@ -19,11 +19,11 @@ rsgeo = ["dep:rsgeo"]
+ geographiclib-rs = { version = "0.2.7", default-features = false }
+ # The views and output arrays the kernels are written against.
+ geopolars-views = { path = "../geopolars-views" }
+-geos = { version = "11.3.1", features = ["static", "v3_15_0"], optional = true }
++geos = { version = "11.3.1", features = ["v3_15_0"], optional = true }
+ polars-arrow = { workspace = true }
+ # PROJ, to bring coordinates to longitude/latitude for `GeodesicMetric`.
+-# geopolars turns on `bundled_proj`; must match the version geopolars pins.
+-proj = { version = "0.31", default-features = false, features = ["bundled_proj"] }
++# Must match the version geopolars pins.
++proj = { version = "0.31", default-features = false }
+ # The C API under `proj`, which can send z through PROJ.
+ # Must match the version `proj` pins, so both link the same bundled PROJ.
+ proj-sys = "0.27"
+diff --git a/geopolars/Cargo.toml b/geopolars/Cargo.toml
+index 3ba2e96..cdd2c4f 100644
+--- a/geopolars/Cargo.toml
++++ b/geopolars/Cargo.toml
+@@ -33,12 +33,8 @@ geopolars-compute = { path = "../geopolars-compute" }
+ geopolars-core = { path = "../geopolars-core" }
+ # Views over the GeoArrow storage, `Kind`, and `GeoDimension`.
+ geopolars-views = { path = "../geopolars-views" }
+-# Not used directly: `bundled` makes proj-sys link SQLite statically,
+-# as a wheel cannot depend on the system's libsqlite3.
+-# Keep on the version proj-sys pins.
+-libsqlite3-sys = { version = "0.35", features = ["bundled"] }
+-# Bundled with the plugin rather than using the system installation (portability).
+-proj = { version = "0.31", features = ["bundled_proj"] }
++# Links the PROJ from the build environment (conda-forge).
++proj = { version = "0.31" }
+ # The C API under `proj`.
+ # Used for what it does not expose (e.g. a CRS's ellipsoid).
+ # Must match the version `proj` pins, so both link the same bundled PROJ.
