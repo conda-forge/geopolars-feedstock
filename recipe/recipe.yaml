@@ -28,7 +28,7 @@ requirements:
     - ${{ stdlib('c') }}
     - ${{ compiler('rust') }}
     - cargo-bundle-licenses
-    - pkg-config
+    - pkgconf
     - if: build_platform != target_platform
       then:
         - python
