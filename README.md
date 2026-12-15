@@ -11,6 +11,8 @@ Summary: Geospatial data types and operations for Polars
 
 Development: https://github.com/pola-rs/geopolars
 
+Documentation: https://docs.geo.pola.rs/api/python/stable/reference/index.html
+
 GeoPolars is a Polars plugin that adds geospatial data types and
 operations to the Polars DataFrame library. It uses GeoArrow as the
 in-memory representation and is written in Rust.
